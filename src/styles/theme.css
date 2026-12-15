@@ -1,0 +1,141 @@
+/* ==========================================================================
+   記不註 (JiBuZhu) — 灰白奶茶極簡科技玻璃風（Warm Greige & Milk-Tea Glass）
+   支援「淺色灰白奶茶玻璃（預設）」與「深焙夜覽玻璃」一鍵切換
+   ========================================================================== */
+
+:root {
+  /* 淺色灰白奶茶柔霧背景（無綠色） */
+  --bg-page: #f1eeea;
+  --bg-page-gradient:
+    radial-gradient(ellipse 68% 58% at 10% 10%, rgba(220, 198, 176, 0.48), transparent 65%),
+    radial-gradient(ellipse 60% 55% at 92% 16%, rgba(206, 211, 220, 0.42), transparent 65%),
+    radial-gradient(ellipse 56% 52% at 74% 92%, rgba(226, 208, 190, 0.4), transparent 65%),
+    linear-gradient(150deg, #f5f3f0 0%, #f1efec 52%, #eceae7 100%);
+
+  /* 毛玻璃表面系統 */
+  --glass-shell: rgba(255, 255, 255, 0.56);
+  --glass-sidebar: rgba(255, 254, 252, 0.74);
+  --glass-topbar: rgba(255, 254, 252, 0.68);
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --glass-card-strong: rgba(255, 255, 255, 0.92);
+  --glass-subtle: rgba(244, 241, 237, 0.76);
+  --glass-hover: rgba(235, 228, 220, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-hairline: rgba(58, 48, 40, 0.085);
+  --glass-blur: blur(22px);
+
+  /* 相容別名 */
+  --bg-surface: var(--glass-card);
+  --bg-surface-subtle: var(--glass-subtle);
+  --bg-surface-hover: var(--glass-hover);
+  --border-color: var(--glass-hairline);
+  --border-strong: rgba(58, 48, 40, 0.16);
+
+  /* 品牌主色：溫潤奶茶拿鐵 × 霧灰棕 */
+  --brand-primary: #8c6d56;
+  --brand-primary-dark: #684f3c;
+  --brand-primary-light: rgba(140, 109, 86, 0.12);
+  --brand-primary-border: rgba(140, 109, 86, 0.28);
+  --brand-accent: #b3937a;
+  --brand-accent-soft: rgba(179, 147, 122, 0.15);
+
+  /* 對話氣泡 */
+  --bubble-user-bg: linear-gradient(135deg, #997b64 0%, #7c5f4a 100%);
+  --bubble-user-text: #ffffff;
+  --bubble-ai-bg: rgba(255, 255, 255, 0.88);
+  --bubble-ai-text: #27221e;
+  --bubble-ai-border: rgba(255, 255, 255, 0.94);
+
+  /* 文字系統（暖灰炭黑） */
+  --text-primary: #25201c;
+  --text-secondary: #625952;
+  --text-muted: #938a82;
+
+  /* 狀態色（零綠色・低飽和莫蘭迪奶茶灰系） */
+  --color-success: #7c624d;
+  --color-success-bg: rgba(124, 98, 77, 0.11);
+  --color-warning: #b3782c;
+  --color-warning-bg: rgba(204, 144, 62, 0.13);
+  --color-danger: #b85450;
+  --color-danger-bg: rgba(184, 84, 80, 0.11);
+  --color-info: #53718d;
+  --color-info-bg: rgba(83, 113, 141, 0.11);
+
+  /* 主題標籤色（柔霧奶茶紫灰） */
+  --topic-bg: rgba(128, 108, 140, 0.1);
+  --topic-border: rgba(128, 108, 140, 0.24);
+  --topic-text: #644f72;
+
+  /* 圓角與陰影 */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 10px rgba(42, 34, 28, 0.045), 0 1px 2px rgba(42, 34, 28, 0.03);
+  --shadow-md: 0 8px 26px rgba(42, 34, 28, 0.065), 0 1px 3px rgba(42, 34, 28, 0.04);
+  --shadow-lg: 0 20px 54px rgba(38, 30, 24, 0.11), 0 2px 8px rgba(38, 30, 24, 0.05);
+
+  /* 字體 */
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --sidebar-width: 244px;
+  --topbar-height: 62px;
+}
+
+/* ---------- 深色夜覽玻璃模式（深焙炭灰 × 柔霧焦糖） ---------- */
+[data-theme="dark"] {
+  --bg-page: #131110;
+  --bg-page-gradient:
+    radial-gradient(ellipse 65% 55% at 12% 14%, rgba(168, 128, 96, 0.2), transparent 65%),
+    radial-gradient(ellipse 58% 52% at 88% 18%, rgba(110, 122, 140, 0.18), transparent 65%),
+    radial-gradient(ellipse 55% 50% at 72% 90%, rgba(148, 114, 88, 0.16), transparent 65%),
+    linear-gradient(150deg, #12100f 0%, #171514 52%, #141416 100%);
+
+  --glass-shell: rgba(26, 24, 23, 0.72);
+  --glass-sidebar: rgba(28, 25, 24, 0.8);
+  --glass-topbar: rgba(28, 25, 24, 0.76);
+  --glass-card: rgba(36, 33, 31, 0.76);
+  --glass-card-strong: rgba(42, 38, 36, 0.92);
+  --glass-subtle: rgba(46, 42, 39, 0.64);
+  --glass-hover: rgba(74, 65, 58, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-hairline: rgba(255, 255, 255, 0.1);
+
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --brand-primary: #c9a78a;
+  --brand-primary-dark: #e2c5ab;
+  --brand-primary-light: rgba(201, 167, 138, 0.16);
+  --brand-primary-border: rgba(201, 167, 138, 0.36);
+  --brand-accent: #d8bca3;
+  --brand-accent-soft: rgba(216, 188, 163, 0.16);
+
+  --bubble-user-bg: linear-gradient(135deg, #8b6c55 0%, #6d5340 100%);
+  --bubble-user-text: #faf7f4;
+  --bubble-ai-bg: rgba(40, 36, 34, 0.88);
+  --bubble-ai-text: #f3efeb;
+  --bubble-ai-border: rgba(255, 255, 255, 0.11);
+
+  --text-primary: #f4f0ec;
+  --text-secondary: #c6bdb6;
+  --text-muted: #918780;
+
+  --color-success: #d4b494;
+  --color-success-bg: rgba(212, 180, 148, 0.16);
+  --color-warning: #e0aa62;
+  --color-warning-bg: rgba(224, 170, 98, 0.15);
+  --color-danger: #e2807c;
+  --color-danger-bg: rgba(226, 128, 124, 0.15);
+  --color-info: #8cb2d4;
+  --color-info-bg: rgba(140, 178, 212, 0.15);
+
+  --topic-bg: rgba(176, 156, 192, 0.16);
+  --topic-border: rgba(176, 156, 192, 0.3);
+  --topic-text: #cbb9db;
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.5);
+}

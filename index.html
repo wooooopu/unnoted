@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="記不註" />
+  <meta name="theme-color" content="#f1eeea" />
+  <title>記不註 — 智慧對話記帳機器人</title>
+  <link rel="stylesheet" href="src/styles/theme.css" />
+  <link rel="stylesheet" href="src/styles/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左側毛玻璃導覽列 -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo" data-icon="logo" data-size="19"></div>
+        <div>
+          <div class="brand-title">記不註</div>
+          <div class="brand-sub">AI 智慧對話記帳</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="主選單">
+        <button class="nav-btn active" data-view="chat">
+          <span data-icon="chat" data-size="17"></span>
+          <span>對話記帳</span>
+        </button>
+        <button class="nav-btn" data-view="ledger">
+          <span data-icon="ledger" data-size="17"></span>
+          <span>帳本與報表</span>
+          <span class="nav-badge" id="nav-tx-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="subs">
+          <span data-icon="subs" data-size="17"></span>
+          <span>訂閱與 AA 分帳</span>
+          <span class="nav-badge" id="nav-aa-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="sandbox">
+          <span data-icon="sandbox" data-size="17"></span>
+          <span>展示試玩區</span>
+        </button>
+        <button class="nav-btn" data-view="settings">
+          <span data-icon="settings" data-size="17"></span>
+          <span>AI 與系統設定</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-summary">
+        <div class="sidebar-summary-row">
+          <span style="color:var(--text-secondary);font-weight:700;">本月預算進度</span>
+          <strong id="sb-budget-pct" style="font-family:var(--font-mono);">0%</strong>
+        </div>
+        <div class="mini-progress">
+          <div class="mini-progress-bar" id="sb-budget-bar" style="width:0%"></div>
+        </div>
+        <div class="sidebar-summary-row">
+          <span style="color:var(--text-secondary);">本月淨支出</span>
+          <strong id="sb-expense" style="font-family:var(--font-mono);">$0</strong>
+        </div>
+        <div class="sidebar-summary-row">
+          <span style="color:var(--text-secondary);">待收代墊款</span>
+          <strong id="sb-unpaid-aa" style="font-family:var(--font-mono);">$0</strong>
+        </div>
+        <button class="engine-pill" id="sb-engine-pill" title="點擊前往 AI 設定">
+          本地智慧引擎
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右側主內容區 -->
+    <main class="main-area">
+      <!-- 毛玻璃頂部工具列 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="status-dot"></span>
+          <span class="topbar-title" id="topbar-title">AI 記帳小助手・24H</span>
+        </div>
+        <div class="topbar-actions">
+          <select id="quick-persona-select" class="chip-select" title="切換 AI 對話人設">
+            <option value="gentle">溫柔管家</option>
+            <option value="sarcastic">毒舌損友</option>
+            <option value="rational">理性分析師</option>
+          </select>
+          <select id="quick-time-select" class="chip-select" title="模擬系統時間（測試各時段自動餐別與跨日消夜）"></select>
+          <button class="icon-btn" id="btn-open-receipt-top" title="拍照／上傳收據記帳">
+            <span data-icon="camera" data-size="15"></span>
+            <span>收據辨識</span>
+          </button>
+          <div class="color-picker-anchor">
+            <button class="icon-btn icon-only-btn" id="btn-color-popover" title="自訂專屬主題顏色" aria-label="自訂專屬主題顏色">
+              <span data-icon="palette" data-size="16"></span>
+            </button>
+            <div class="color-popover" id="color-popover">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13px;">自訂主題色</strong>
+                <button class="tx-mini-btn" id="btn-reset-accent">預設奶茶</button>
+              </div>
+              <div class="color-swatch-grid" id="popover-color-swatches"></div>
+              <div class="custom-color-row">
+                <span>自由調色盤</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="popover-color-hex" style="font-family:var(--font-mono);font-size:11.5px;">#8C6D56</span>
+                  <input type="color" id="popover-color-input" class="native-color-input" value="#8c6d56" title="自訂任意主題色" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="icon-btn icon-only-btn" id="btn-theme-toggle" title="切換淺色／深色玻璃模式" aria-label="切換淺色／深色玻璃模式">
+            <span id="theme-toggle-icon" data-icon="moon" data-size="16"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 檢視 1：對話記帳 -->
+      <section class="view-panel active" id="view-chat">
+        <div class="chat-messages" id="chat-messages"></div>
+
+        <div class="chat-composer">
+          <div class="voice-status-bar" id="voice-status-bar">
+            <span id="voice-status-text">正在聆聽語音輸入（中文）...</span>
+            <button class="tx-mini-btn" id="btn-stop-voice">停止錄音</button>
+          </div>
+          <div class="composer-row">
+            <button class="composer-tool-btn" id="btn-receipt" title="上傳收據／發票圖片辨識" data-icon="camera" data-size="18"></button>
+            <button class="composer-tool-btn" id="btn-voice" title="點擊開始中文語音記帳" data-icon="mic" data-size="18"></button>
+            <input
+              type="text"
+              class="composer-input"
+              id="chat-input"
+              placeholder="輸入消費或查帳（例：吃滷肉飯 40 元、去全聯買 1200、我甚麼時候吃便當）..."
+              autocomplete="off"
+            />
+            <button class="composer-send-btn" id="btn-send" title="送出訊息" data-icon="send" data-size="16"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 檢視 2：帳本與報表 -->
+      <section class="view-panel" id="view-ledger">
+        <div class="scroll-panel">
+          <div class="kpi-grid" id="ledger-kpis"></div>
+
+          <div class="panel-grid-2">
+            <div class="card-box">
+              <div class="card-box-header">
+                <div class="card-box-title"><span data-icon="ledger" data-size="16"></span> 本月支出分類佔比</div>
+                <span style="font-size:12px;color:var(--text-muted);" id="donut-ym-label"></span>
+              </div>
+              <div id="chart-donut"></div>
+            </div>
+            <div class="card-box">
+              <div class="card-box-header">
+                <div class="card-box-title"><span data-icon="trendingUp" data-size="16"></span> 近 7 日每日支出趨勢</div>
+                <span style="font-size:12px;color:var(--text-muted);">單位：TWD</span>
+              </div>
+              <div id="chart-daily-bar"></div>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="card-box-header">
+              <div>
+                <div class="card-box-title"><span data-icon="tag" data-size="16"></span> 主題標籤</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">自訂想追蹤的關鍵字（如：夜幕之下、追星、日本旅遊），之後記帳提到關鍵字即自動歸類，點進標籤即可查看完整消費細項。</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="icon-btn primary" id="btn-open-add-tag">
+                  <span data-icon="plus" data-size="14"></span>
+                  <span>新增主題標籤</span>
+                </button>
+                <button class="icon-btn" id="btn-clear-tag-filter" style="display:none;">顯示全部明細</button>
+              </div>
+            </div>
+            <div class="topic-grid" id="topic-tracker-grid"></div>
+          </div>
+
+          <div class="card-box">
+            <div class="card-box-header">
+              <div class="card-box-title"><span data-icon="cat_bill" data-size="16"></span> 帳目明細列表</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="icon-btn primary" id="btn-add-manual-tx"><span data-icon="plus" data-size="14"></span> 手動新增</button>
+                <button class="icon-btn" id="btn-export-csv"><span data-icon="download" data-size="14"></span> 匯出 CSV</button>
+                <button class="icon-btn" id="btn-export-json"><span data-icon="database" data-size="14"></span> 備份 JSON</button>
+                <button class="icon-btn" id="btn-import-json"><span data-icon="upload" data-size="14"></span> 匯入</button>
+                <input type="file" id="input-import-json" accept="application/json" style="display:none;" />
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <input type="text" id="filter-search" class="form-input" placeholder="搜尋品項、主題標籤或備註..." style="flex:1;min-width:160px;" />
+              <select id="filter-category" class="form-select"></select>
+              <select id="filter-tag" class="form-select">
+                <option value="all">全部主題標籤</option>
+              </select>
+              <select id="filter-type" class="form-select">
+                <option value="all">全部類型</option>
+                <option value="expense">支出</option>
+                <option value="income">收入</option>
+                <option value="refund">退貨扣回</option>
+              </select>
+            </div>
+
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>日期時間</th>
+                    <th>分類 / 標籤</th>
+                    <th>品項與備註</th>
+                    <th>付款</th>
+                    <th style="text-align:right;">金額</th>
+                    <th style="text-align:right;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 檢視 3：週期性訂閱與 AA 分帳 -->
+      <section class="view-panel" id="view-subs">
+        <div class="scroll-panel">
+          <div class="panel-grid-2">
+            <div class="card-box">
+              <div class="card-box-header">
+                <div>
+                  <div class="card-box-title"><span data-icon="subs" data-size="16"></span> 週期性訂閱與固定支出</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;" id="subs-total-label">每月固定支出：NT$0</div>
+                </div>
+                <button class="icon-btn primary" id="btn-add-sub"><span data-icon="plus" data-size="14"></span> 新增訂閱</button>
+              </div>
+              <div id="subs-list"></div>
+            </div>
+
+            <div class="card-box">
+              <div class="card-box-header">
+                <div>
+                  <div class="card-box-title"><span data-icon="users" data-size="16"></span> AA 分帳與代墊待收款</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;" id="aa-total-label">尚有待收款：NT$0</div>
+                </div>
+                <button class="icon-btn" id="btn-try-aa-chat"><span data-icon="chat" data-size="14"></span> 去對話試試拆帳</button>
+              </div>
+              <div id="aa-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 檢視 3.5：極簡展示試玩沙盒區 -->
+      <section class="view-panel" id="view-sandbox">
+        <div class="scroll-panel">
+          <div class="sandbox-wrap">
+            <div class="sandbox-intro">
+              <span data-icon="sandbox" data-size="16"></span>
+              <span><strong>沙盒展示模式（不寫入正式帳本）</strong>：點選下方任一情境或自行輸入句子，立即預覽 AI 解析效果。</span>
+            </div>
+
+            <div class="sandbox-pill-list" id="sandbox-pill-list"></div>
+
+            <div id="sandbox-preview-container" class="sandbox-preview-box">
+              <div style="color:var(--text-muted);font-size:13.5px;text-align:center;padding:24px 10px;">
+                請點選上方任一情境標籤，或在下方輸入一句話即時預覽解析結果
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="sandbox-custom-input" class="form-input" placeholder="自行輸入測試句子（不會入帳，例如：我甚麼時候吃便當？）" style="flex:1;min-width:220px;" />
+              <button class="icon-btn primary" id="btn-sandbox-run-custom"><span data-icon="sandbox" data-size="14"></span> 預覽</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 檢視 4：AI 與系統設定 -->
+      <section class="view-panel" id="view-settings">
+        <div class="scroll-panel">
+          <div class="card-box">
+            <div class="card-box-header">
+              <div class="card-box-title"><span data-icon="cpu" data-size="16"></span> AI 雙模式引擎設定</div>
+            </div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">運作模式</div>
+                  <div class="setting-desc">預設「本地智慧引擎」免設定且 100% 離線可用；切換「Gemini 雲端 AI」可啟用真實大型語言模型與多模態影像讀圖。</div>
+                </div>
+                <select id="set-ai-mode" class="form-select">
+                  <option value="local">本地智慧解析引擎（預設免 Key）</option>
+                  <option value="gemini">Gemini 雲端 AI 模式（需 API Key）</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Gemini API Key（選填）</div>
+                  <div class="setting-desc">僅儲存在你的本機瀏覽器 localStorage，絕不外洩。若連線異常將自動降級回本地引擎。</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <input type="password" id="set-api-key" class="form-input" placeholder="貼上 AIza... 金鑰" style="min-width:220px;" />
+                  <button class="icon-btn" id="btn-toggle-key">顯示</button>
+                  <button class="icon-btn primary" id="btn-test-gemini">測試連線</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Gemini 模型選擇</div>
+                  <div class="setting-desc">文字解析推薦 Flash-Lite（速度快）；多模態收據辨識推薦 Flash。</div>
+                </div>
+                <select id="set-gemini-model" class="form-select">
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推薦・快速 JSON 解析）</option>
+                  <option value="gemini-3.6-flash">gemini-3.6-flash（最強多模態與語意推理）</option>
+                  <option value="gemini-2.5-flash">gemini-2.5-flash（相容穩定版）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="card-box-header">
+              <div class="card-box-title"><span data-icon="settings" data-size="16"></span> 外觀主題、人設與預算控制</div>
+            </div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">玻璃介面主題模式</div>
+                  <div class="setting-desc">一鍵切換「淺色灰白奶茶玻璃」或「深焙夜覽玻璃」模式（亦可於右上方隨時切換）。</div>
+                </div>
+                <select id="set-theme" class="form-select">
+                  <option value="light">淺色灰白奶茶玻璃模式</option>
+                  <option value="dark">深色夜覽玻璃模式</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">自訂專屬主題色</div>
+                  <div class="setting-desc">選擇精選色票或使用調色盤自由挑選任意顏色，淺色與深色玻璃光暈會自動協調配色。</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div class="color-swatch-grid" id="settings-color-swatches"></div>
+                  <input type="color" id="set-accent-color" class="native-color-input" value="#8c6d56" title="自由挑選主題色" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">AI 對話人設</div>
+                  <div class="setting-desc">決定記帳回覆與消費異常洞察的語氣風格。</div>
+                </div>
+                <select id="set-persona" class="form-select">
+                  <option value="gentle">溫柔管家（鼓勵與溫和提醒）</option>
+                  <option value="sarcastic">毒舌損友（幽默吐槽幫你煞車）</option>
+                  <option value="rational">理性分析師（專業數據導向）</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">每月支出預算（TWD）</div>
+                  <div class="setting-desc">達預警比例或超支時，AI 會在對話中主動提醒。</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="number" id="set-budget" class="form-input" min="1000" step="500" style="width:130px;" />
+                  <span style="font-size:12px;color:var(--text-secondary);">預警門檻</span>
+                  <input type="number" id="set-budget-warn" class="form-input" min="10" max="100" step="5" style="width:74px;" />
+                  <span style="font-size:12px;">%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">展示輔助：模擬系統時間</div>
+                  <div class="setting-desc">用於測試省略時間輸入時，系統自動判斷早餐／午餐／下午茶／晚餐／跨日消夜（00:00–04:59）。</div>
+                </div>
+                <select id="set-sim-time" class="form-select"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="card-box-header">
+              <div class="card-box-title"><span data-icon="database" data-size="16"></span> 展示資料管理</div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="icon-btn" id="btn-reset-seed"><span data-icon="refresh" data-size="14"></span> 還原預設範例帳本</button>
+              <button class="icon-btn danger" id="btn-clear-all"><span data-icon="trash" data-size="14"></span> 清空全部紀錄</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 手機版底部導覽 -->
+      <nav class="mobile-nav" aria-label="行動版選單">
+        <button class="mobile-nav-btn active" data-view="chat"><span data-icon="chat" data-size="18"></span><span>對話</span></button>
+        <button class="mobile-nav-btn" data-view="ledger"><span data-icon="ledger" data-size="18"></span><span>帳本</span></button>
+        <button class="mobile-nav-btn" data-view="subs"><span data-icon="subs" data-size="18"></span><span>訂閱/AA</span></button>
+        <button class="mobile-nav-btn" data-view="sandbox"><span data-icon="sandbox" data-size="18"></span><span>試玩</span></button>
+        <button class="mobile-nav-btn" data-view="settings"><span data-icon="settings" data-size="18"></span><span>設定</span></button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- Modal 1：編輯／新增帳目 -->
+  <div class="modal-backdrop" id="modal-edit-tx">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span id="modal-tx-title">編輯記帳明細</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-edit-tx" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-tx-id" />
+        <div class="field-group">
+          <label>收支類型</label>
+          <select id="edit-tx-type" class="form-select">
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+            <option value="refund">退貨扣回</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label>品項名稱</label>
+            <input type="text" id="edit-tx-item" class="form-input" placeholder="例如：滷肉飯" />
+          </div>
+          <div class="field-group">
+            <label>數量</label>
+            <input type="number" id="edit-tx-qty" class="form-input" min="1" value="1" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label>金額（TWD）</label>
+            <input type="number" id="edit-tx-amount" class="form-input" min="1" />
+          </div>
+          <div class="field-group">
+            <label>分類</label>
+            <select id="edit-tx-category" class="form-select"></select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label>餐別標籤（選填）</label>
+            <select id="edit-tx-meal" class="form-select">
+              <option value="">無</option>
+              <option value="早餐">早餐</option>
+              <option value="午餐">午餐</option>
+              <option value="下午茶">下午茶</option>
+              <option value="晚餐">晚餐</option>
+              <option value="消夜">消夜</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>付款方式</label>
+            <select id="edit-tx-payment" class="form-select"></select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label>日期</label>
+            <input type="date" id="edit-tx-date" class="form-input" />
+          </div>
+          <div class="field-group">
+            <label>時間</label>
+            <input type="time" id="edit-tx-time" class="form-input" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>主題標籤（選填，例：夜幕之下、追星、日本旅遊）</label>
+          <input type="text" id="edit-tx-tag" class="form-input" placeholder="填入後可單獨追蹤該主題的總花費與消費細項" />
+        </div>
+        <div class="field-group">
+          <label>備註</label>
+          <input type="text" id="edit-tx-note" class="form-input" placeholder="可輸入補充說明" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn" data-close-modal="modal-edit-tx">取消</button>
+        <button class="icon-btn primary" id="btn-save-tx">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2：拆分記帳 -->
+  <div class="modal-backdrop" id="modal-split-tx">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span style="display:flex;align-items:center;gap:7px;"><span data-icon="split" data-size="16"></span> 拆分記帳</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-split-tx" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <div id="split-origin-summary" style="font-size:13px;background:var(--glass-subtle);padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--glass-hairline);"></div>
+        <div id="split-rows" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button class="icon-btn" id="btn-add-split-row" style="align-self:flex-start;"><span data-icon="plus" data-size="14"></span> 新增拆分子項目</button>
+        <div id="split-balance-info" style="font-size:13px;font-weight:700;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn" data-close-modal="modal-split-tx">取消</button>
+        <button class="icon-btn primary" id="btn-confirm-split">確認拆分入帳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3：多模態收據／發票辨識 -->
+  <div class="modal-backdrop" id="modal-receipt">
+    <div class="modal-dialog" style="max-width:590px;">
+      <div class="modal-header">
+        <span style="display:flex;align-items:center;gap:7px;"><span data-icon="camera" data-size="16"></span> 收據／發票智慧辨識</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-receipt" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="icon-btn primary" id="btn-choose-receipt-file"><span data-icon="upload" data-size="14"></span> 選擇發票／收據圖片上傳</button>
+          <input type="file" id="input-receipt-file" accept="image/*" style="display:none;" />
+          <span style="font-size:12px;color:var(--text-secondary);">支援 JPG / PNG；本地自動執行繁中 OCR，填入 Gemini API Key 可啟用 Vision 高精準讀圖。</span>
+        </div>
+
+        <div id="receipt-progress-box" style="display:none;padding:10px 12px;border-radius:var(--radius-sm);background:var(--glass-subtle);border:1px solid var(--glass-hairline);">
+          <div style="font-size:12.5px;font-weight:700;" id="receipt-progress-text">正在辨識圖片...</div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="receipt-progress-bar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="receipt-result-area" style="display:none;flex-direction:column;gap:10px;border-top:1px solid var(--glass-hairline);padding-top:12px;">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+            <img id="receipt-preview-img" class="msg-receipt-thumb" alt="收據預覽" style="max-width:160px;" />
+            <div style="flex:1;min-width:180px;">
+              <div style="font-weight:800;font-size:14px;" id="receipt-merchant"></div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;" id="receipt-meta"></div>
+              <div id="receipt-local-notice" class="insight-banner" style="margin-top:8px;display:none;"></div>
+              <details id="receipt-raw-details" style="margin-top:8px;display:none;font-size:12px;">
+                <summary style="cursor:pointer;font-weight:700;color:var(--text-secondary);">查看圖片辨識原文（OCR Raw Text）</summary>
+                <div id="receipt-raw-text" class="ocr-raw-box"></div>
+              </details>
+            </div>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">請核對辨識明細（品項、數量、金額已獨立分欄，可直接微調或增刪）：</div>
+          <div class="receipt-row receipt-row-head">
+            <span>分類</span>
+            <span>品項名稱</span>
+            <span>數量</span>
+            <span>金額</span>
+            <span>操作</span>
+          </div>
+          <div id="receipt-items-editor" style="display:flex;flex-direction:column;gap:7px;"></div>
+          <button class="icon-btn" id="btn-add-receipt-item" style="align-self:flex-start;"><span data-icon="plus" data-size="14"></span> 補加一筆品項</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn" data-close-modal="modal-receipt">關閉</button>
+        <button class="icon-btn primary" id="btn-confirm-receipt" disabled>批次入帳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4：新增週期訂閱 -->
+  <div class="modal-backdrop" id="modal-add-sub">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span style="display:flex;align-items:center;gap:7px;"><span data-icon="subs" data-size="16"></span> 新增週期性訂閱</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-add-sub" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>訂閱服務名稱</label>
+          <input type="text" id="sub-name" class="form-input" placeholder="例如：Netflix、YouTube 會員、房租" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label>每月金額（TWD）</label>
+            <input type="number" id="sub-amount" class="form-input" min="1" placeholder="390" />
+          </div>
+          <div class="field-group">
+            <label>每月扣款日（1-28）</label>
+            <input type="number" id="sub-day" class="form-input" min="1" max="28" value="15" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn" data-close-modal="modal-add-sub">取消</button>
+        <button class="icon-btn primary" id="btn-save-sub">新增訂閱</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5：新增主題標籤 -->
+  <div class="modal-backdrop" id="modal-add-tag">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span style="display:flex;align-items:center;gap:7px;"><span data-icon="tag" data-size="16"></span> 新增主題標籤</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-add-tag" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>主題標籤名稱</label>
+          <input type="text" id="new-tag-name" class="form-input" placeholder="例如：夜幕之下、追星、日本旅遊、橘貓咪咪" />
+        </div>
+        <div class="field-group">
+          <label>自動偵測關鍵字（選填，多個請用逗號分隔；留空則自動使用標籤名稱）</label>
+          <input type="text" id="new-tag-keywords" class="form-input" placeholder="例如：夜幕之下, 夜幕（之後記帳提到這些字就會自動貼標籤）" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="new-tag-retro" checked />
+          <span>同時掃描既有帳本，把已含此關鍵字的消費自動歸入此標籤</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn" data-close-modal="modal-add-tag">取消</button>
+        <button class="icon-btn primary" id="btn-save-new-tag">建立主題標籤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6：主題標籤消費細項檢視 -->
+  <div class="modal-backdrop" id="modal-tag-detail">
+    <div class="modal-dialog" style="max-width:620px;">
+      <div class="modal-header">
+        <span id="tag-detail-title" style="display:flex;align-items:center;gap:7px;">主題標籤明細</span>
+        <button class="icon-btn icon-only-btn" data-close-modal="modal-tag-detail" data-icon="x" data-size="15"></button>
+      </div>
+      <div class="modal-body">
+        <div id="tag-detail-summary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+
+        <div style="background:var(--glass-subtle);border:1px solid var(--glass-hairline);border-radius:var(--radius-sm);padding:11px 13px;">
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">自動追蹤關鍵字（之後記帳只要出現這些關鍵字就會自動歸入此標籤）</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" id="tag-detail-keywords" class="form-input" style="flex:1;min-width:180px;" placeholder="以逗號分隔多個關鍵字" />
+            <button class="icon-btn" id="btn-tag-save-kw">儲存關鍵字</button>
+            <button class="icon-btn" id="btn-tag-retro-scan" title="重新掃描歷史帳本自動補貼標籤"><span data-icon="refresh" data-size="13"></span> 掃描補貼</button>
+          </div>
+        </div>
+
+        <div style="font-size:13px;font-weight:800;margin-top:4px;">消費細項列表</div>
+        <div id="tag-detail-items" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="icon-btn danger" id="btn-tag-delete"><span data-icon="trash" data-size="14"></span> 刪除此標籤</button>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" id="btn-tag-apply-filter">套用到帳本篩選</button>
+          <button class="icon-btn primary" data-close-modal="modal-tag-detail">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- 核心腳本（打包時由 build.py 自動內嵌為單一 HTML 執行檔） -->
+  <script src="src/js/icons.js"></script>
+  <script src="src/js/constants.js"></script>
+  <script src="src/js/store.js"></script>
+  <script src="src/js/localEngine.js"></script>
+  <script src="src/js/geminiClient.js"></script>
+  <script src="src/js/voiceInput.js"></script>
+  <script src="src/js/receiptParser.js"></script>
+  <script src="src/js/charts.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>
